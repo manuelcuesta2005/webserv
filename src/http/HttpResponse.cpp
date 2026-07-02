@@ -32,6 +32,7 @@ std::string buildResponse(int statusCode, const std::string& contentType, const 
 
     std::string response;
     response += "HTTP/1.1 " + codeStr + " " + statusText + "\r\n";
+    response += "Access-Control-Allow-Origin: *\r\n";
     response += "Content-Type: " + contentType + "\r\n";
     response += "Content-Length: " + lengthStr + "\r\n";
     response += extraHeader;

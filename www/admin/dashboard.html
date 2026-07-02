@@ -3,139 +3,413 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>webserv :: admin.local:8081</title>
+<title>webserv dashboard</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
-
-  :root {
-    --bg: #0a0d12;
-    --bg-raised: #10141b;
-    --line: #1f2733;
-    --text: #d6dce6;
-    --text-dim: #6c7689;
-    --cyan: #4fb8c4;
-    --cyan-dim: #234a4f;
-    --green: #6fae5e;
-  }
-
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-
-  body {
-    background: var(--bg);
-    background-image:
-      linear-gradient(var(--line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--line) 1px, transparent 1px);
-    background-size: 48px 48px;
-    color: var(--text);
-    font-family: 'IBM Plex Sans', sans-serif;
-    min-height: 100vh;
-  }
-
-  header {
-    border-bottom: 1px solid var(--line);
-    padding: 1.1rem 2rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .brand {
-    font-family: 'JetBrains Mono', monospace;
-    font-weight: 700;
-    font-size: 0.95rem;
-  }
-  .brand span { color: var(--cyan); }
-
-  .status-pill {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.72rem;
-    color: var(--green);
-    border: 1px solid var(--cyan-dim);
-    padding: 0.3rem 0.7rem;
-    border-radius: 100px;
-  }
-
-  main {
-    max-width: 920px;
-    margin: 0 auto;
-    padding: 3.5rem 2rem;
-  }
-
-  .eyebrow {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.78rem;
-    color: var(--text-dim);
-    letter-spacing: 0.08em;
-    margin-bottom: 1rem;
-  }
-  .eyebrow::before { content: '/admin · vhost '; color: var(--cyan); }
-
-  h1 {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: clamp(2rem, 5vw, 2.8rem);
-    font-weight: 700;
-    margin-bottom: 2.4rem;
-  }
-  h1 .accent { color: var(--cyan); }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 1px;
-    background: var(--line);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    overflow: hidden;
-  }
-  .grid .cell {
-    background: var(--bg-raised);
-    padding: 1.4rem;
-  }
-  .cell .label {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 0.68rem;
-    color: var(--text-dim);
-    letter-spacing: 0.06em;
-    margin-bottom: 0.6rem;
-  }
-  .cell .value {
-    font-family: 'JetBrains Mono', monospace;
-    font-size: 1.3rem;
-    color: var(--text);
-  }
-  .cell .value.ok { color: var(--green); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f0f0f; color: #e0e0e0; padding: 24px; }
+  nav { display: flex; gap: 4px; border-bottom: 1px solid #2a2a2a; padding-bottom: 12px; margin-bottom: 24px; flex-wrap: wrap; }
+  nav button { background: none; border: none; padding: 6px 14px; font-size: 13px; color: #888; cursor: pointer; border-radius: 6px; font-family: inherit; transition: all 0.15s; }
+  nav button.active { background: #1e1e1e; color: #e0e0e0; border: 1px solid #2a2a2a; }
+  nav button:hover { color: #e0e0e0; }
+  section { display: none; }
+  section.active { display: block; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .card { background: #1a1a1a; border-radius: 10px; border: 1px solid #2a2a2a; padding: 14px 16px; }
+  .card-label { font-size: 11px; color: #666; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .card-value { font-size: 20px; font-weight: 500; color: #e0e0e0; }
+  .card-sub { font-size: 11px; color: #555; margin-top: 2px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 4px; font-weight: 500; }
+  .badge.ok { background: #0d2e1a; color: #4caf82; border: 1px solid #1a4d2e; }
+  .badge.err { background: #2e0d0d; color: #cf6679; border: 1px solid #4d1a1a; }
+  .badge.checking { background: #1e1e1e; color: #888; border: 1px solid #2a2a2a; }
+  .server-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #1e1e1e; }
+  .server-row:last-child { border-bottom: none; }
+  .server-name { font-size: 14px; font-weight: 500; color: #e0e0e0; display: flex; align-items: center; gap: 8px; }
+  .server-desc { font-size: 12px; color: #555; margin-top: 2px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #333; display: inline-block; flex-shrink: 0; }
+  .dot-ok { background: #4caf82; }
+  .dot-err { background: #cf6679; }
+  label { font-size: 12px; color: #666; display: block; margin-bottom: 6px; margin-top: 14px; }
+  label:first-child { margin-top: 0; }
+  input[type=text], select, textarea { width: 100%; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 6px; padding: 8px 10px; font-size: 13px; color: #e0e0e0; font-family: inherit; outline: none; }
+  input[type=text]:focus, select:focus, textarea:focus { border-color: #444; }
+  select option { background: #1a1a1a; }
+  .row { display: flex; gap: 8px; align-items: flex-end; }
+  .row input { flex: 1; }
+  button.action { background: #1e1e1e; border: 1px solid #333; padding: 8px 16px; border-radius: 6px; font-size: 13px; cursor: pointer; color: #e0e0e0; font-family: inherit; white-space: nowrap; transition: all 0.15s; }
+  button.action:hover { background: #252525; border-color: #444; }
+  .result-box { background: #0d0d0d; border: 1px solid #1e1e1e; border-radius: 6px; padding: 12px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; color: #888; min-height: 70px; white-space: pre-wrap; word-break: break-all; margin-top: 12px; line-height: 1.6; }
+  .section-title { font-size: 14px; font-weight: 500; color: #e0e0e0; margin-bottom: 16px; }
+  .sep { height: 1px; background: #1e1e1e; margin: 24px 0; }
+  .cookie-box { background: #0d1e2e; border: 1px solid #1a3a5c; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #5b9bd5; margin-top: 12px; font-family: 'SF Mono', 'Fira Code', monospace; display: none; word-break: break-all; }
+  h1 { font-size: 18px; font-weight: 500; color: #e0e0e0; margin-bottom: 24px; }
+  .hint { font-size: 11px; color: #555; margin-top: 6px; }
+  .cmd-box { background: #0d0d0d; border: 1px solid #1e1e1e; border-radius: 6px; padding: 10px 12px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; color: #888; cursor: pointer; transition: border-color 0.15s; word-break: break-all; }
+  .cmd-box:hover { border-color: #4caf82; color: #e0e0e0; }
 </style>
 </head>
 <body>
 
-  <header>
-    <div class="brand">web<span>serv</span> · admin</div>
-    <div class="status-pill">vhost activo</div>
-  </header>
+<h1>webserv &mdash; panel de control</h1>
 
-  <main>
-    <p class="eyebrow">listen 0.0.0.0:8081</p>
-    <h1>Panel del <span class="accent">virtual host</span> admin.local</h1>
+<nav>
+  <button class="active" onclick="show('status', this)">Estado</button>
+  <button onclick="show('requests', this)">Requests</button>
+  <button onclick="show('upload', this)">Uploads</button>
+  <button onclick="show('cgi', this)">CGI</button>
+  <button onclick="show('session', this)">Sesi&oacute;n</button>
+  <button onclick="show('errors', this)">Errores</button>
+  <button onclick="show('guide', this)">Gu&iacute;a curl</button>
+</nav>
 
-    <div class="grid">
-      <div class="cell">
-        <div class="label">SERVER_NAME</div>
-        <div class="value">admin.local</div>
+<section id="s-status" class="active">
+  <div class="grid2">
+    <div class="card"><div class="card-label">Puerto 8080</div><div class="card-value" id="st8080">&mdash;</div><div class="card-sub">servidor principal</div></div>
+    <div class="card"><div class="card-label">Puerto 8081</div><div class="card-value" id="st8081">&mdash;</div><div class="card-sub">admin</div></div>
+    <div class="card"><div class="card-label">Puerto 9090</div><div class="card-value" id="st9090">&mdash;</div><div class="card-sub">interno</div></div>
+    <div class="card"><div class="card-label">I/O</div><div class="card-value">epoll</div><div class="card-sub">non-blocking</div></div>
+  </div>
+  <div class="card">
+    <div class="section-title">Servidores activos</div>
+    <div class="server-row">
+      <div>
+        <div class="server-name"><span class="status-dot" id="d8080"></span>localhost:8080</div>
+        <div class="server-desc">GET POST DELETE &middot; 10MB body &middot; CGI .py .php</div>
       </div>
-      <div class="cell">
-        <div class="label">ROOT</div>
-        <div class="value">./www/admin</div>
+      <span class="badge checking" id="b8080">comprobando</span>
+    </div>
+    <div class="server-row">
+      <div>
+        <div class="server-name"><span class="status-dot" id="d8081"></span>localhost:8081</div>
+        <div class="server-desc">admin &middot; auth requerida &middot; 1MB body</div>
       </div>
-      <div class="cell">
-        <div class="label">MAX BODY SIZE</div>
-        <div class="value">1 MB</div>
+      <span class="badge checking" id="b8081">comprobando</span>
+    </div>
+    <div class="server-row">
+      <div>
+        <div class="server-name"><span class="status-dot" id="d9090"></span>localhost:9090</div>
+        <div class="server-desc">GET only &middot; 5MB body</div>
       </div>
-      <div class="cell">
-        <div class="label">ESTADO</div>
-        <div class="value ok">200 OK</div>
+      <span class="badge checking" id="b9090">comprobando</span>
+    </div>
+  </div>
+  <div style="margin-top: 14px;">
+    <button class="action" onclick="checkAll()">&#8635; Comprobar servidores</button>
+  </div>
+</section>
+
+<section id="s-requests">
+  <div class="section-title">Probar request</div>
+  <label>M&eacute;todo</label>
+  <select id="req-method">
+    <option>GET</option>
+    <option>POST</option>
+    <option>DELETE</option>
+    <option>PATATA</option>
+  </select>
+  <label>URL</label>
+  <div class="row">
+    <input type="text" id="req-url" value="http://localhost:8080/" />
+    <button class="action" onclick="doRequest()">Enviar</button>
+  </div>
+  <label>Body (solo POST)</label>
+  <input type="text" id="req-body" placeholder="contenido del body..." />
+  <div class="result-box" id="req-result">El resultado aparece aqu&iacute;.</div>
+</section>
+
+<section id="s-upload">
+  <div class="section-title">Subir archivo</div>
+  <label>Nombre del archivo</label>
+  <input type="text" id="up-name" placeholder="prueba.txt" />
+  <label>Contenido</label>
+  <input type="text" id="up-content" placeholder="contenido del archivo..." />
+  <div style="margin-top: 10px;">
+    <button class="action" onclick="doUpload()">Subir a /uploads/</button>
+  </div>
+  <div class="result-box" id="up-result">El resultado aparece aqu&iacute;.</div>
+  <div style="margin-top: 14px;">
+    <a href="http://localhost:8080/uploads/" target="_blank"><button class="action">Ver directorio /uploads/</button></a>
+  </div>
+
+  <div class="sep"></div>
+
+  <div class="section-title">Borrar archivo</div>
+  <label>Nombre del archivo</label>
+  <div class="row">
+    <input type="text" id="del-name" placeholder="prueba.txt" />
+    <button class="action" onclick="doDelete()">Borrar</button>
+  </div>
+  <div class="result-box" id="del-result">El resultado aparece aqu&iacute;.</div>
+</section>
+
+<section id="s-cgi">
+  <div class="section-title">Ejecutar script CGI</div>
+  <label>Script</label>
+  <select id="cgi-script">
+    <option value="/cgi-bin/test.py">test.py &mdash; variables de entorno</option>
+    <option value="/cgi-bin/slow.py">slow.py &mdash; output lento (10s)</option>
+    <option value="/cgi-bin/infinite.py">infinite.py &mdash; timeout 504</option>
+  </select>
+  <label>Query string</label>
+  <div class="row">
+    <input type="text" id="cgi-qs" placeholder="nombre=ryner&amp;edad=21" />
+    <button class="action" onclick="doCGI()">Ejecutar</button>
+  </div>
+  <p class="hint">El timeout por inactividad es de 5 segundos. infinite.py devolver&aacute; 504.</p>
+  <div class="result-box" id="cgi-result">El resultado aparece aqu&iacute;.</div>
+</section>
+
+<section id="s-session">
+  <div class="section-title">Login &mdash; puerto 8081</div>
+  <label>Usuario</label>
+  <input type="text" id="sess-user" value="admin" />
+  <label>Contrase&ntilde;a</label>
+  <input type="text" id="sess-pass" value="1234" />
+  <div style="margin-top: 10px;">
+    <button class="action" onclick="doLogin()">Iniciar sesi&oacute;n</button>
+  </div>
+  <div class="cookie-box" id="cookie-info"></div>
+  <div class="result-box" id="sess-result">El resultado aparece aqu&iacute;.</div>
+</section>
+
+<section id="s-errors">
+  <div class="section-title">P&aacute;ginas de error</div>
+  <div id="err-result" class="result-box" style="margin-bottom: 16px;">El resultado aparece aqu&iacute;.</div>
+  <div class="card">
+    <div class="server-row">
+      <div><div class="server-name">404 Not Found</div><div class="server-desc">ruta inexistente</div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="action" onclick="fetchError('http://localhost:8080/noexiste')">fetch</button>
+        <a href="http://localhost:8080/noexiste" target="_blank"><button class="action">abrir</button></a>
       </div>
     </div>
-  </main>
+    <div class="server-row">
+      <div><div class="server-name">405 Method Not Allowed</div><div class="server-desc">DELETE en /</div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="action" onclick="fetchError('http://localhost:8081/', 'DELETE')">fetch</button>
+      </div>
+    </div>
+    <div class="server-row">
+      <div><div class="server-name">413 Payload Too Large</div><div class="server-desc">body mayor al l&iacute;mite &mdash; usar curl</div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="action" onclick="showCurl413()">curl</button>
+      </div>
+    </div>
+    <div class="server-row">
+      <div><div class="server-name">500 Internal Server Error</div><div class="server-desc">CGI con error de sintaxis</div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="action" onclick="fetchError('http://localhost:8080/cgi-bin/error.py')">fetch</button>
+        <a href="http://localhost:8080/cgi-bin/error.py" target="_blank"><button class="action">abrir</button></a>
+      </div>
+    </div>
+    <div class="server-row" style="border-bottom:none">
+      <div><div class="server-name">301 Redirect</div><div class="server-desc">/old redirige a /new</div></div>
+      <div style="display:flex;gap:8px;">
+        <button class="action" onclick="fetchError('http://localhost:8080/old')">fetch</button>
+        <a href="http://localhost:8080/old" target="_blank"><button class="action">abrir</button></a>
+      </div>
+    </div>
+  </div>
+</section>
 
+<section id="s-guide">
+  <div class="section-title">Gu&iacute;a de comandos curl</div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">GET b&aacute;sico</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v http://localhost:8080/</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">GET archivo inexistente (404)</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v http://localhost:8080/noexiste</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">POST upload</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v -X POST --data-binary "contenido" http://localhost:8080/uploads/test.txt</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">DELETE archivo</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v -X DELETE http://localhost:8080/uploads/test.txt</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">M&eacute;todo desconocido (501)</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v -X PATATA http://localhost:8080/</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">405 Method Not Allowed</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v -X DELETE http://localhost:8080/</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">413 Payload Too Large</div>
+    <div class="cmd-box" onclick="copyCmd(this)">python3 -c "print('x'*10485761)" | curl -v -X POST --data-binary @- http://localhost:8080/uploads/big.txt</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">CGI GET con query string</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v "http://localhost:8080/cgi-bin/test.py?nombre=ryner&edad=21"</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">CGI timeout (504)</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v http://localhost:8080/cgi-bin/infinite.py</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">Redirect 301</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v http://localhost:8080/old</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">Redirect 301 siguiendo redirecci&oacute;n</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -vL http://localhost:8080/old</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">Login admin (8081)</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v -X POST -c cookies.txt -d "username=admin&clave=1234" http://localhost:8081/login</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">Acceso con sesi&oacute;n activa (8081)</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v -b cookies.txt http://localhost:8081/</div>
+  </div>
+  <div class="card" style="margin-bottom: 12px;">
+    <div class="server-desc" style="margin-bottom: 10px;">Stress test con siege</div>
+    <div class="cmd-box" onclick="copyCmd(this)">siege -b http://localhost:8080/</div>
+  </div>
+  <div id="copy-toast" style="display:none; margin-top: 16px; font-size: 12px; color: #4caf82;">Copiado al portapapeles</div>
+</section>
+
+<script>
+function show(id, btn) {
+  document.querySelectorAll('section').forEach(function(s) { s.classList.remove('active'); });
+  document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active'); });
+  document.getElementById('s-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function setStatus(port, status, ok) {
+  var bid = 'b' + port, did = 'd' + port, vid = 'st' + port;
+  document.getElementById(bid).textContent = ok ? status + ' OK' : 'sin respuesta';
+  document.getElementById(bid).className = 'badge ' + (ok ? 'ok' : 'err');
+  document.getElementById(did).className = 'status-dot ' + (ok ? 'dot-ok' : 'dot-err');
+  document.getElementById(vid).textContent = ok ? status : 'error';
+}
+
+async function ping(port) {
+  try {
+    var r = await fetch('http://localhost:' + port + '/', { signal: AbortSignal.timeout(2000) });
+    setStatus(port, r.status, true);
+  } catch(e) {
+    setStatus(port, 0, false);
+  }
+}
+
+function checkAll() {
+  ping(8080);
+  ping(8081);
+  ping(9090);
+}
+
+checkAll();
+
+async function doRequest() {
+  var method = document.getElementById('req-method').value;
+  var url = document.getElementById('req-url').value;
+  var body = document.getElementById('req-body').value;
+  var el = document.getElementById('req-result');
+  el.textContent = 'enviando...';
+  try {
+    var opts = { method: method };
+    if (method === 'POST' && body) opts.body = body;
+    var r = await fetch(url, opts);
+    var txt = await r.text();
+    el.textContent = 'HTTP ' + r.status + ' ' + r.statusText + '\n\n' + txt.substring(0, 600);
+  } catch(e) {
+    el.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function doUpload() {
+  var name = document.getElementById('up-name').value || 'test.txt';
+  var content = document.getElementById('up-content').value || 'contenido de prueba';
+  var el = document.getElementById('up-result');
+  el.textContent = 'subiendo...';
+  try {
+    var r = await fetch('http://localhost:8080/uploads/' + name, { method: 'POST', body: content });
+    el.textContent = 'HTTP ' + r.status + ' ' + r.statusText;
+  } catch(e) {
+    el.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function doDelete() {
+  var name = document.getElementById('del-name').value;
+  var el = document.getElementById('del-result');
+  if (!name) { el.textContent = 'introduce un nombre de archivo'; return; }
+  el.textContent = 'borrando...';
+  try {
+    var r = await fetch('http://localhost:8080/uploads/' + name, { method: 'DELETE' });
+    el.textContent = 'HTTP ' + r.status + ' ' + r.statusText;
+  } catch(e) {
+    el.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function doCGI() {
+  var script = document.getElementById('cgi-script').value;
+  var qs = document.getElementById('cgi-qs').value;
+  var el = document.getElementById('cgi-result');
+  var url = 'http://localhost:8080' + script + (qs ? '?' + qs : '');
+  el.textContent = 'ejecutando...';
+  try {
+    var r = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    var txt = await r.text();
+    el.textContent = 'HTTP ' + r.status + '\n\n' + txt.substring(0, 800);
+  } catch(e) {
+    el.textContent = 'Timeout o error: ' + e.message;
+  }
+}
+
+async function doLogin() {
+  var user = document.getElementById('sess-user').value;
+  var pass = document.getElementById('sess-pass').value;
+  var el = document.getElementById('sess-result');
+  var ci = document.getElementById('cookie-info');
+  el.textContent = 'iniciando sesion...';
+  try {
+    var r = await fetch('http://localhost:8081/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: 'username=' + encodeURIComponent(user) + '&password=' + encodeURIComponent(pass),
+      credentials: 'include'
+    });
+    var txt = await r.text();
+    var sc = r.headers.get('set-cookie');
+    el.textContent = 'HTTP ' + r.status + ' ' + r.statusText + '\n\n' + txt.substring(0, 400);
+    if (sc) { ci.textContent = 'Cookie recibida: ' + sc; ci.style.display = 'block'; }
+    else { ci.style.display = 'none'; }
+  } catch(e) {
+    el.textContent = 'Error: ' + e.message;
+  }
+}
+
+async function fetchError(url, method) {
+  var el = document.getElementById('err-result');
+  el.textContent = 'enviando...';
+  try {
+    var r = await fetch(url, { method: method || 'GET' });
+    var txt = await r.text();
+    el.textContent = 'HTTP ' + r.status + ' ' + r.statusText + '\n\n' + txt.substring(0, 600);
+  } catch(e) {
+    el.textContent = 'Error: ' + e.message;
+  }
+}
+
+function showCurl413() {
+  document.getElementById('err-result').textContent = 'Ejecutar en terminal:\n\ncurl -v -X POST -H "Content-Type: text/plain" --data "' + 'x'.repeat(20) + '... (body > 10MB)" http://localhost:8080/uploads/big.txt\n\nComando real:\npython3 -c "print(\'x\'*10485761)" | curl -v -X POST --data-binary @- http://localhost:8080/uploads/big.txt';
+}
+
+function copyCmd(el) {
+  navigator.clipboard.writeText(el.textContent.trim()).then(function() {
+    var toast = document.getElementById('copy-toast');
+    toast.style.display = 'block';
+    setTimeout(function() { toast.style.display = 'none'; }, 2000);
+  });
+}
+</script>
 </body>
 </html>

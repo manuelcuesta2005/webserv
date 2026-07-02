@@ -44,7 +44,7 @@ const ServerConfig* Monitor::findServerConfig(int client_fd) {
 }
 
 void    Monitor::disconnectClient(int client_fd) {
-    std::cout << "Cliente desconectado en el fd: " << std::endl;
+    std::cout << "Cliente desconectado en el fd: " << client_fd << std::endl;
     epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, client_fd, NULL);
     close(client_fd);
     _requests.erase(client_fd);
