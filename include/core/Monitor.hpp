@@ -11,6 +11,8 @@ class Monitor
         std::map<int, HttpRequest>      _requests;
         std::map<int, std::string>      _responses;
         std::map<int, int>              _pipe_to_client;
+        std::map<int, std::string>      _cgi_buffers;
+        std::set<int>                   _close_after_write;
 
         const ServerConfig* findServerConfig(int client_fd);
     public:

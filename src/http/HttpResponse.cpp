@@ -12,6 +12,7 @@ std::string buildResponse(int statusCode, const std::string& contentType, const 
         statusTexts[404] = "Not Found";
         statusTexts[403] = "Forbidden";
         statusTexts[405] = "Method Not Allowed";
+        statusTexts[413] = "Payload Too Large";
         statusTexts[500] = "Internal Server Error";
     }
 

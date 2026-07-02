@@ -134,7 +134,8 @@ void Monitor::handleClientWrite(int client_fd) {
         return;
     }
     HttpRequest& request = _requests[client_fd];
-    if (request.headers["connection"] == "close") {
+    if (request.headers["connection"] == "close" || _close_after_write.count(client_fd)) {
+        _close_after_write.erase(client_fd);
         disconnectClient(client_fd);
     } else {
         _requests[client_fd].reset();
@@ -163,21 +164,30 @@ void Monitor::runServer() {
                     break;
                 }
             }
-            if (is_listener) 
+            if (is_listener) {
                 handleNewConnection(current_fd);
-            else if (_pipe_to_client.find(current_fd) != _pipe_to_client.end()) {
+            } else if (_pipe_to_client.find(current_fd) != _pipe_to_client.end()) {
                 int client_fd = _pipe_to_client[current_fd];
                 char cgi_buffer[4096];
                 std::memset(cgi_buffer, 0, sizeof(cgi_buffer));
                 int bytes_read = read(current_fd, cgi_buffer, sizeof(cgi_buffer) - 1);
 
-                if (bytes_read > 0){
-                    std::stringstream ss;
-                    ss << "HTTP/1.1 200 OK\r\n" << cgi_buffer;
+                if (bytes_read > 0) {
+                    _cgi_buffers[current_fd].append(cgi_buffer, bytes_read);
+                    continue;
+                }
+                // bytes_read == 0 -> EOF, el script terminó
+                if (!_cgi_buffers[current_fd].empty()) {
+                    std::string cgi_output = _cgi_buffers[current_fd];
+                    std::ostringstream ss;
+                    ss << "HTTP/1.1 200 OK\r\n";
+                    ss << "Connection: close\r\n";
+                    ss << cgi_output;
                     _responses[client_fd] = ss.str();
                 } else {
                     _responses[client_fd] = "HTTP/1.1 500 Internal Server Error\r\nContent-Length: 0\r\n\r\n";
                 }
+                _cgi_buffers.erase(current_fd);
                 epoll_ctl(_epoll_fd, EPOLL_CTL_DEL, current_fd, NULL);
                 close(current_fd);
                 _pipe_to_client.erase(current_fd);
@@ -185,12 +195,13 @@ void Monitor::runServer() {
                 std::memset(&ev, 0, sizeof(ev));
                 ev.events = EPOLLOUT;
                 ev.data.fd = client_fd;
+                _close_after_write.insert(client_fd);
                 epoll_ctl(_epoll_fd, EPOLL_CTL_MOD, client_fd, &ev);
-            }
-            else if (event_list[i].events & EPOLLIN) 
+            } else if (event_list[i].events & EPOLLIN) {
                 handleClientRead(current_fd);
-            else if (event_list[i].events & EPOLLOUT) 
+            } else if (event_list[i].events & EPOLLOUT) {
                 handleClientWrite(current_fd);
+            }
         }
     }
 }
