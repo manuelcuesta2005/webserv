@@ -176,9 +176,11 @@ void Monitor::runServer() {
                 char cgi_buffer[4096];
                 std::memset(cgi_buffer, 0, sizeof(cgi_buffer));
                 int bytes_read = read(current_fd, cgi_buffer, sizeof(cgi_buffer) - 1);
-
+                // timeout por inactividad: mata el CGI si no produce output en 5s
+                // para timeout desde inicio: quitar el reset de _cgi_start_time en bytes_read > 0
                 if (bytes_read > 0) {
                     _cgi_buffers[current_fd].append(cgi_buffer, bytes_read);
+                    _cgi_start_time[current_fd] = time(NULL);
                     continue;
                 }
                 // bytes_read == 0 -> EOF, el script terminó
