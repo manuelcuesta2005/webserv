@@ -22,6 +22,9 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstdio>
+#include <ctime>
+#include <signal.h>
+#include <sys/wait.h>
 #include <sys/socket.h>
 #ifdef __linux__
 # include <sys/epoll.h>

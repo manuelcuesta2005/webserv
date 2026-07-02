@@ -42,7 +42,7 @@ char**  HandlerCGI::getEnvCstyle() const {
     return envp;
 }
 
-int HandlerCGI::execute(const HttpRequest& request) {
+std::pair<int, pid_t> HandlerCGI::execute(const HttpRequest& request) {
     buildEnv(request);
     int pipeFd_in[2];
     int pipeFd_out[2];
@@ -93,6 +93,6 @@ int HandlerCGI::execute(const HttpRequest& request) {
         }
         close(pipeFd_in[1]);
         fcntl(pipeFd_out[0], F_SETFL, O_NONBLOCK);
-        return pipeFd_out[0];
+        return std::make_pair(pipeFd_out[0], pid);
     }
 }

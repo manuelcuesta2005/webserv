@@ -15,7 +15,7 @@ class HandlerCGI {
         HandlerCGI(const std::string& script_path, const std::string& extension);
         ~HandlerCGI();
 
-        int execute(const HttpRequest& request);
+        std::pair<int, pid_t> execute(const HttpRequest& request);
 };
 
 #endif

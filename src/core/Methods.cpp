@@ -155,9 +155,9 @@ std::string Method::processRequest(HttpRequest& request, const ServerConfig* ser
         if (extension == ".py" || extension == ".php" || extension == ".sh") {
             try {
                 HandlerCGI cgi(real_path, extension);
-                int pipe_fd = cgi.execute(request);
+                std::pair<int, pid_t> cgi_result = cgi.execute(request);
                 std::stringstream ss;
-                ss << "CGI_TRIGGERED:" << pipe_fd;
+                ss << "CGI_TRIGGERED:" << cgi_result.first << ":" << cgi_result.second;
                 return ss.str();
             } catch (const std::exception& e) {
                 std::cerr << "❌ Error ejecutando CGI: " << e.what() << std::endl;
