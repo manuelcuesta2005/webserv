@@ -155,9 +155,9 @@ std::string Method::processRequest(HttpRequest& request, const ServerConfig* ser
         if (extension == ".py" || extension == ".php" || extension == ".sh") {
             try {
                 HandlerCGI cgi(real_path, extension);
-                int pipe_fd = cgi.execute(request);
+                std::pair<int, pid_t> cgi_result = cgi.execute(request);
                 std::stringstream ss;
-                ss << "CGI_TRIGGERED:" << pipe_fd;
+                ss << "CGI_TRIGGERED:" << cgi_result.first << ":" << cgi_result.second;
                 return ss.str();
             } catch (const std::exception& e) {
                 std::cerr << "❌ Error ejecutando CGI: " << e.what() << std::endl;
@@ -242,8 +242,10 @@ std::string Method::handlePOST(const std::string& real_path, const HttpRequest& 
         if (upload_dir[upload_dir.length() - 1] != '/') {
             upload_dir += '/';
         }
-        size_t last_slash = request.uri.find_last_not_of('/');
-        std::string filename = (last_slash != std::string::npos) ? request.uri.substr(last_slash + 1) : "uploaded_file";
+        size_t last_slash = request.uri.find_last_of('/');
+        std::string filename = (last_slash != std::string::npos && last_slash + 1 < request.uri.length())
+                       ? request.uri.substr(last_slash + 1)
+                       : "uploaded_file";
         final_path = upload_dir + filename;
         if (mkdir(upload_dir.c_str(), 0775) < 0) {
             if (errno != EEXIST) {

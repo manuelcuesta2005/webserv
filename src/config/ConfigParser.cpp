@@ -7,9 +7,8 @@ ConfigParser::ConfigParser()
     : _tokens(), _pos(0)
 {}
 
-
 // -------------------------------------------------------------
-//  readFile: lee el archivo entero a un std::string. Hecho.
+//  readFile: lee el archivo entero a un std::string. 
 //  Si el archivo no existe o no se puede abrir, lanza ConfigError.
 // -------------------------------------------------------------
 std::string ConfigParser::readFile(const std::string& path)
@@ -23,9 +22,9 @@ std::string ConfigParser::readFile(const std::string& path)
 }
 
 
-// -------------------------------------------------------------
-//  peek(): devuelve el token actual sin consumirlo. Hecho.
-// -------------------------------------------------------------
+// -------------------------------------------------
+//  peek(): devuelve el token actual sin consumirlo.
+// -------------------------------------------------
 const Token& ConfigParser::peek() const
 {
     return _tokens[_pos];
@@ -33,24 +32,13 @@ const Token& ConfigParser::peek() const
 
 const Token& ConfigParser::consume()
 {
-    // TODO
     const Token& tok = peek();
     ++_pos;
     return tok;
 }
 
-
-// -------------------------------------------------------------
-//  expect(type, errMsg): comprueba el tipo del token actual.
-//    throw ConfigError(errMsg, peek().line, peek().column);
-//
-//  Esto crea un ConfigError nuevo y lo lanza como excepción.
-//  El que llamó a expect() puede capturarla con try/catch o
-//  dejarla propagar hacia arriba.
-// -------------------------------------------------------------
 const Token& ConfigParser::expect(TokenType type, const std::string& errMsg)
 {
-    // TODO
     if (peek().type != type)
         throw ConfigError(errMsg, peek().line, peek().column);
     return consume();
@@ -64,30 +52,16 @@ const Token& ConfigParser::expect(TokenType type, const std::string& errMsg)
 // -------------------------------------------------------------
 bool ConfigParser::match(TokenType type) const
 {
-    // TODO
     return (peek().type == type);
 }
 
-
-// -------------------------------------------------------------
-//  matchWord(word): comprueba si el token actual es un WORD
-//  con el valor textual dado.
-//
-//  Para comparar dos std::string: a == b funciona. No uses strcmp.
-// -------------------------------------------------------------
 bool ConfigParser::matchWord(const std::string& word) const
 {
-    // TODO
     if (peek().type == TOK_WORD && peek().value == word)
         return (true);
     return (false);
 }
 
-
-// -------------------------------------------------------------
-//  Lee el archivo, lo tokeniza, guarda los tokens en _tokens,
-//  y lanza el parsing recursivo desde parseGlobal().
-// -------------------------------------------------------------
 GlobalConfig ConfigParser::parse(const std::string& path)
 {
     std::string source = readFile(path);
@@ -99,10 +73,6 @@ GlobalConfig ConfigParser::parse(const std::string& path)
     return parseGlobal();
 }
 
-
-// -------------------------------------------------------------
-//  parseGlobal: pendiente. Devuelve algo vacío para que compile.
-// -------------------------------------------------------------
 GlobalConfig ConfigParser::parseGlobal()
 {
     GlobalConfig cfg;
@@ -118,13 +88,8 @@ GlobalConfig ConfigParser::parseGlobal()
     return cfg;
 }
 
-
-// -------------------------------------------------------------
-//  parseServerBlock: pendiente.
-// -------------------------------------------------------------
 ServerConfig ConfigParser::parseServerBlock()
 {
-    // TODO en un paso siguiente
     expect(TOK_WORD, "expected 'server'");
     expect(TOK_LBRACE, "expected '{' after 'server'");
 
@@ -143,10 +108,6 @@ ServerConfig ConfigParser::parseServerBlock()
     return srv;
 }
 
-
-// -------------------------------------------------------------
-//  parseServerDirective: pendiente.
-// -------------------------------------------------------------
 void ConfigParser::parseServerDirective(ServerConfig& srv, bool& seenClientMaxBody)
 {
     if (matchWord("listen"))
@@ -199,10 +160,6 @@ void ConfigParser::parseServerDirective(ServerConfig& srv, bool& seenClientMaxBo
     }
 }
 
-
-// -------------------------------------------------------------
-//  parseLocationBlock: pendiente.
-// -------------------------------------------------------------
 LocationConfig ConfigParser::parseLocationBlock()
 {
     expect(TOK_WORD, "expected 'location'");

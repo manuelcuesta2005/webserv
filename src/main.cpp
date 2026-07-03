@@ -43,6 +43,8 @@ int main(int argc, char** argv) {
             config = createDefaultConfig();
         }
 
+        validateConfig(config);
+
         // 1. Instanciar la Capa de Red Pura
         Socket serverSockets;
 

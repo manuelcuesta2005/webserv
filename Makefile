@@ -1,53 +1,64 @@
 # ==============================================================================
 #                               CONFIGURACIÓN
 # ==============================================================================
-
 NAME        = webserv
 CXX         = c++
 CXXFLAGS    = -Wall -Wextra -Werror -std=c++98 -Iinclude
+
+RESET       = \033[0m
+GREEN       = \033[0;32m
+BLUE        = \033[0;34m
+YELLOW      = \033[0;33m
+CYAN        = \033[0;36m
 
 SRC_DIR     = src
 OBJ_DIR     = obj
 
 # ==============================================================================
-#                        DETECCIÓN DINÁMICA DE ARCHIVOS
+#                        DETECCIÓN DE ARCHIVOS
 # ==============================================================================
+SRCS        =   src/main.cpp \
+                src/config/ConfigError.cpp \
+                src/config/ConfigParser.cpp \
+                src/config/ConfigTokenizer.cpp \
+                src/config/ConfigTypes.cpp \
+                src/config/ConfigValidator.cpp \
+                src/config/Token.cpp \
+                src/core/HandlerCGI.cpp \
+                src/core/Methods.cpp \
+                src/core/Monitor.cpp \
+                src/core/socket.cpp \
+                src/http/HttpRequest.cpp \
+                src/http/HttpRequestParser.cpp \
+                src/http/HttpResponse.cpp \
+                src/router/Router.cpp
 
-# Busca TODOS los archivos .cpp dentro de la carpeta 'src' y sus subcarpetas
-SRCS        = $(shell find $(SRC_DIR) -name "*.cpp")
-
-# Transforma la lista de 'src/camino/archivo.cpp' a 'obj/camino/archivo.o'
 OBJS        = $(patsubst $(SRC_DIR)/%.cpp, $(OBJ_DIR)/%.o, $(SRCS))
 
 # ==============================================================================
 #                                   REGLAS
 # ==============================================================================
-
 all: $(NAME)
 
-# Enlace del ejecutable final unificado
 $(NAME): $(OBJS)
-	@echo "🔗 Enlazando el servidor central $(NAME)..."
-	$(CXX) $(CXXFLAGS) -o $@ $^
-	@echo "🚀 ¡Webserv listo para correr! Ejecuta: ./$(NAME)"
+	@printf "$(CYAN)\r🔗 Enlazando: $(NAME)                          $(RESET)\n"
+	@$(CXX) $(CXXFLAGS) -o $@ $^
+	@printf "$(GREEN)✅ Webserv listo. Ejecuta: ./$(NAME)$(RESET)\n"
 
-# Regla genérica que mantiene la estructura de subcarpetas en 'obj/'
 $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(@D)
-	@echo "🧱 Compilando $<..."
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	@printf "$(BLUE)\r⚙️  Compilando: $<                             $(RESET)"
+	@$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Limpieza de objetos
 clean:
-	@echo "🧹 Limpiando archivos objeto..."
-	rm -rf $(OBJ_DIR)
+	@printf "$(YELLOW)\r🧹 Limpiando objetos...                        $(RESET)\n"
+	@rm -rf $(OBJ_DIR)
 
-# Limpieza total (objetos + ejecutable)
 fclean: clean
-	@echo "🗑️ Eliminando ejecutable..."
-	rm -f $(NAME)
+	@printf "$(YELLOW)\r🗑️  Eliminando ejecutable...                   $(RESET)\n"
+	@rm -f $(NAME)
+	@printf "$(GREEN)✅ Limpieza completa.$(RESET)\n"
 
-# Re-compilación desde cero
 re:
 	$(MAKE) fclean
 	$(MAKE) all

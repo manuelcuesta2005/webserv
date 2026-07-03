@@ -15,15 +15,17 @@ HandlerCGI::~HandlerCGI() { }
 
 
 void    HandlerCGI::buildEnv(const HttpRequest& request) {
-    _env["REQUEST_METHOD"] = request.method;
-    _env["SRCIPT_FILENAME"] = _script_path;
+    _env["REQUEST_METHOD"]  = request.method;
+    _env["SCRIPT_FILENAME"] = _script_path;
+    _env["SCRIPT_NAME"]     = request.uri;
     _env["SERVER_PROTOCOL"] = "HTTP/1.1";
-    _env["PATH_INFO"] = request.uri;
+    _env["PATH_INFO"]       = request.uri;
+    _env["QUERY_STRING"]    = request.query_string;
     if (request.method == "POST") {
         std::stringstream ss;
         ss << request.body.length();
-        _env["CONTENT_LEGNTH"] = ss.str();
-        _env["CONTENT_TYPE"] = "application/x-www-form-urlencoded";
+        _env["CONTENT_LENGTH"] = ss.str();
+        _env["CONTENT_TYPE"]   = "application/x-www-form-urlencoded";
     }
 }
 
@@ -40,7 +42,7 @@ char**  HandlerCGI::getEnvCstyle() const {
     return envp;
 }
 
-int HandlerCGI::execute(const HttpRequest& request) {
+std::pair<int, pid_t> HandlerCGI::execute(const HttpRequest& request) {
     buildEnv(request);
     int pipeFd_in[2];
     int pipeFd_out[2];
@@ -48,6 +50,12 @@ int HandlerCGI::execute(const HttpRequest& request) {
     if (pipe(pipeFd_in) < 0 || pipe(pipeFd_out) < 0) {
         throw std::runtime_error("Error creando pipes para CGI");
     }
+
+    char resolved[4096];
+    if (realpath(_script_path.c_str(), resolved) == NULL) {
+        throw std::runtime_error("Script no encontrado: " + _script_path);
+    }
+    _script_path = resolved;
 
     pid_t pid = fork();
     if (pid < 0) {
@@ -72,6 +80,9 @@ int HandlerCGI::execute(const HttpRequest& request) {
             args[1] = NULL;
         }
         char** envp = getEnvCstyle();
+        std::string script_dir = _script_path.substr(0, _script_path.find_last_of('/'));
+        if (!script_dir.empty())
+            chdir(script_dir.c_str());
         execve(args[0], args, envp);
         exit(1);
     } else {
@@ -82,6 +93,6 @@ int HandlerCGI::execute(const HttpRequest& request) {
         }
         close(pipeFd_in[1]);
         fcntl(pipeFd_out[0], F_SETFL, O_NONBLOCK);
-        return pipeFd_out[0];
+        return std::make_pair(pipeFd_out[0], pid);
     }
 }

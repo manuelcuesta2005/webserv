@@ -13,6 +13,7 @@
 #include <map>
 #include <netinet/in.h>
 #include <fcntl.h>
+#include <set>
 #include <sys/stat.h>
 #include <dirent.h>
 #include <unistd.h>
@@ -21,6 +22,9 @@
 #include <cctype>
 #include <cstdlib>
 #include <cstdio>
+#include <ctime>
+#include <signal.h>
+#include <sys/wait.h>
 #include <sys/socket.h>
 #ifdef __linux__
 # include <sys/epoll.h>
