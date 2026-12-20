@@ -33,10 +33,13 @@ static void validateServer(const ServerConfig& srv)
 
 void validateConfig(const GlobalConfig& cfg)
 {
-    std::set<std::string> seenPorts;
     std::vector<ServerConfig>::const_iterator it;
     for (it = cfg.servers.begin(); it != cfg.servers.end(); ++it)
     {
+        // Several servers may share a host:port: they use one listening
+        // socket and the first one is the default. The same host:port twice
+        // inside one server block is still a mistake.
+        std::set<std::string> seenPorts;
         std::vector<ListenEndpoint>::const_iterator ep;
         for (ep = it->listen.begin(); ep != it->listen.end(); ++ep)
         {
@@ -44,7 +47,7 @@ void validateConfig(const GlobalConfig& cfg)
             oss << ep->host << ":" << ep->port;
             std::string key = oss.str();
             if (seenPorts.count(key))
-                throw ConfigError("duplicate host:port: " + key, 0, 0);
+                throw ConfigError("duplicate listen " + key + " in the same server block", 0, 0);
             seenPorts.insert(key);
         }
         validateServer(*it);

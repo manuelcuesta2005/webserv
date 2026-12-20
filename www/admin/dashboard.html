@@ -260,7 +260,7 @@
   </div>
   <div class="card" style="margin-bottom: 12px;">
     <div class="server-desc" style="margin-bottom: 10px;">Login admin (8081)</div>
-    <div class="cmd-box" onclick="copyCmd(this)">curl -v -X POST -c cookies.txt -d "username=admin&clave=1234" http://localhost:8081/login</div>
+    <div class="cmd-box" onclick="copyCmd(this)">curl -v -X POST -c cookies.txt -d "usuario=admin&clave=1234" http://localhost:8081/login</div>
   </div>
   <div class="card" style="margin-bottom: 12px;">
     <div class="server-desc" style="margin-bottom: 10px;">Acceso con sesi&oacute;n activa (8081)</div>
@@ -281,8 +281,35 @@ function show(id, btn) {
   btn.classList.add('active');
 }
 
+// Host the dashboard was opened from (localhost, an IP, a Docker host...).
+// Every link, command and request below uses it instead of a fixed "localhost".
+var HOST = location.hostname || 'localhost';
+function base(port) {
+  return (location.protocol === 'https:' ? 'https:' : 'http:') + '//' + HOST + ':' + port;
+}
+
+function useCurrentHost() {
+  if (HOST === 'localhost') return;
+  var swap = function (v) { return v.split('localhost').join(HOST); };
+  document.querySelectorAll('a[href*="localhost"]').forEach(function (a) { a.href = swap(a.getAttribute('href')); });
+  document.querySelectorAll('[onclick*="localhost"]').forEach(function (b) { b.setAttribute('onclick', swap(b.getAttribute('onclick'))); });
+  document.querySelectorAll('input[value*="localhost"]').forEach(function (i) { i.value = swap(i.value); });
+  document.querySelectorAll('.cmd-box, .server-name').forEach(function (el) {
+    el.childNodes.forEach(function (n) { if (n.nodeType === 3) n.textContent = swap(n.textContent); });
+  });
+}
+
 function setStatus(port, status, ok) {
   var bid = 'b' + port, did = 'd' + port, vid = 'st' + port;
+  // 9090 only listens on 127.0.0.1: from another machine (or Docker) it is
+  // unreachable on purpose, so that is not shown as an error.
+  if (!ok && port === 9090) {
+    document.getElementById(bid).textContent = 'solo local';
+    document.getElementById(bid).className = 'badge checking';
+    document.getElementById(did).className = 'status-dot';
+    document.getElementById(vid).textContent = 'interno';
+    return;
+  }
   document.getElementById(bid).textContent = ok ? status + ' OK' : 'sin respuesta';
   document.getElementById(bid).className = 'badge ' + (ok ? 'ok' : 'err');
   document.getElementById(did).className = 'status-dot ' + (ok ? 'dot-ok' : 'dot-err');
@@ -291,7 +318,7 @@ function setStatus(port, status, ok) {
 
 async function ping(port) {
   try {
-    var r = await fetch('http://localhost:' + port + '/', { signal: AbortSignal.timeout(2000) });
+    var r = await fetch(base(port) + '/', { signal: AbortSignal.timeout(2000) });
     setStatus(port, r.status, true);
   } catch(e) {
     setStatus(port, 0, false);
@@ -304,6 +331,7 @@ function checkAll() {
   ping(9090);
 }
 
+useCurrentHost();
 checkAll();
 
 async function doRequest() {
@@ -329,7 +357,7 @@ async function doUpload() {
   var el = document.getElementById('up-result');
   el.textContent = 'subiendo...';
   try {
-    var r = await fetch('http://localhost:8080/uploads/' + name, { method: 'POST', body: content });
+    var r = await fetch(base(8080) + '/uploads/' + name, { method: 'POST', body: content });
     el.textContent = 'HTTP ' + r.status + ' ' + r.statusText;
   } catch(e) {
     el.textContent = 'Error: ' + e.message;
@@ -342,7 +370,7 @@ async function doDelete() {
   if (!name) { el.textContent = 'introduce un nombre de archivo'; return; }
   el.textContent = 'borrando...';
   try {
-    var r = await fetch('http://localhost:8080/uploads/' + name, { method: 'DELETE' });
+    var r = await fetch(base(8080) + '/uploads/' + name, { method: 'DELETE' });
     el.textContent = 'HTTP ' + r.status + ' ' + r.statusText;
   } catch(e) {
     el.textContent = 'Error: ' + e.message;
